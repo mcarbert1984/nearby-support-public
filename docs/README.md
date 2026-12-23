@@ -4,6 +4,7 @@ Nearby Support is a remote desktop app for Windows and Linux. The same desktop p
 
 This repository contains the app and relay source, build scripts, and documentation. Build it locally using the instructions below. The app has no default relay.
 
+- [Host your own relay](#host-your-own-relay)
 - [Install a locally built package](#install-a-locally-built-package)
 - [Choose a connection mode](#choose-a-connection-mode)
 - [Build and deploy on Windows](#build-and-deploy-on-windows)
@@ -13,6 +14,25 @@ This repository contains the app and relay source, build scripts, and documentat
 - [Build clients for a different relay](#build-clients-for-a-different-relay)
 - [Verify a release](#verify-a-release)
 - [Troubleshooting](#troubleshooting)
+
+## Host your own relay
+
+1. Choose a Linux server with a public IP address or a DNS name that points to it. Install Rust and the [Linux build prerequisites](#build-on-zorin-os-ubuntu-or-debian) on the server. Clone this repository and run these commands from the repository root.
+
+   ```bash
+   cargo +stable build --manifest-path app/Cargo.toml --locked --release --bin nearby-relay
+   ./app/target/release/nearby-relay 0.0.0.0:47686
+   ```
+
+   This runs an invitation relay in the foreground. For a persistent deployment, use the [systemd service](#run-the-relay-as-a-systemd-user-service) or [Docker](#run-the-relay-in-docker-instead).
+
+2. Make TCP port `47686` reachable on the relay server. Allow it in the server firewall and any cloud security group. If the server is behind a router, forward the port to the relay server. Both PCs connect outbound, so neither PC needs an inbound port for relay sessions.
+
+3. On the PC sharing its screen, open **New Session**. Under **Share this PC**, click **Network settings** beside **Start sharing**. In **Relay server (optional)**, enter your public hostname or IP address and port, such as `relay.example.com:47686`. Click **Start sharing** to save the address and create an invitation.
+
+4. Send the invitation to the viewer. The viewer pastes it into **New Session** and clicks **Connect**. The invitation carries the relay address for that session. Test from a separate network to verify that the relay is reachable from the internet.
+
+For unattended connections by device ID, [enable the relay directory and build the clients with its public pin](#build-clients-for-a-different-relay).
 
 ## Install a locally built package
 
@@ -198,7 +218,7 @@ The relay accepts `nearby-relay <listen-IP:port> [directory-path]`. Supply a per
 
 ### Run the relay as a systemd user service
 
-Use this unit for a fresh native Linux deployment. The existing project relay uses the same binary location, TCP port, and data directory. On an existing host, inspect the unit with `systemctl --user cat nearby-relay.service` and keep its deployment-specific settings.
+Use this unit for a fresh native Linux deployment. On an existing host, inspect the unit with `systemctl --user cat nearby-relay.service` and keep its deployment-specific settings.
 
 ```bash
 mkdir -p "$HOME/.config/systemd/user"
